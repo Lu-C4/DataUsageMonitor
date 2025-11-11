@@ -1,0 +1,11 @@
+[project]
+name = "datausagemonitor"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "flask>=3.1.2",
+    "libesedb-python>=20240420",
+    "pandas>=2.3.3",
+]

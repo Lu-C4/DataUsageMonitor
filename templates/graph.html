@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data usage monitor</title>
+    <script src="{{ url_for('static', filename='js/apexcharts.js') }}"></script>
+
+    {% comment %} <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script> {% endcomment %}
+    <style>
+      body {
+        background-color: #1c1c3c;
+        font-family: Arial, sans-serif;
+      }
+      #chart {
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      .topmenu {
+        display: flex;
+        margin: auto;
+      }
+
+      select {
+        background-color: #2a2a4d;
+        color: #c8d1e5;
+        border: 1px solid #40475d;
+        border-radius: 5px;
+        padding: 10px;
+        font-size: 16px;
+        margin: 20px auto;
+        display: block;
+        width: 200px;
+        transition: background-color 0.3s;
+      }
+      select:hover {
+        background-color: #3a3a6d;
+      }
+    </style>
+  </head>
+  <body>
+    <h4 id="app" style="color: #00baec; font-size: 20px">DOM NOT LOADED</h4>
+    <div class="topmenu">
+      <select
+        style="margin-right: 0px; margin-left: 182px; size: 150px"
+        id="dataType"
+        onchange="updateChart()"
+      >
+        <option value="bytes">Bytes</option>
+        <option value="MB">MB</option>
+        <option value="GB" selected>GB</option>
+      </select>
+
+      <select style="margin-left: 3px" id="dur" onchange="redir()">
+        <option selected value hidden="">Time interval</option>
+        <option value="1">Daily</option>
+        <option value="7">7 Days</option>
+        <option value="30">30 Days</option>
+        <option value="365">365 Days</option>
+      </select>
+    </div>
+
+    <div id="chart"></div>
+
+    <script>
+             const queryString = window.location.search;
+             const urlParams = new URLSearchParams(queryString);
+             const app = urlParams.get('app');
+             document.getElementById("app").innerHTML = app;
+             cat={{ cat|tojson }};
+             data={{ data|tojson }};
+             var options = {
+                 type:'area',
+                 chart: {
+                     height: 350,
+                     type: 'line',
+                     stacked: false,
+                     toolbar: {
+                         show: true,
+                         pan:true,
+                         autoSelected:"pan",
+                         Selection:true,
+                         reset:true
+                     },
+                     background: '#1c1c3c'
+                 },
+                 grid: {
+                     borderColor: '#40475D'
+                 },
+                 stroke: {
+                     width: [3, 3],
+                     curve: 'smooth'
+                 },
+                 colors: ['#00BAEC', '#FF4560'],
+                 series: [{
+                     name: 'Line Data',
+                     type: 'area',
+                     data: data,
+
+
+                 }, {
+                     name: 'Bar Data',
+                     type: 'bar',
+                     data: data,
+                     hidden:true
+                 }],
+                 xaxis: {
+                     type: 'datetime',
+                     categories: cat,
+                     labels: {
+                         style: {
+                             colors: '#c8d1e5'
+                         },
+
+                         format: 'd MMM yyyy'
+
+                     }
+                 },
+
+                 yaxis: [{
+                   decimalsInFloat:2,
+                     title: {
+                         text: 'Line Data',
+                         style: {
+                             color: '#00BAEC'
+                         }
+                     },
+                     labels: {
+                         style: {
+                             colors: '#c8d1e5'
+                         }
+                     }
+                 }, {decimalsInFloat:2,
+                     opposite: true,
+                     title: {
+                         text: 'Bar Data',
+                         style: {
+                             color: '#FF4560'
+                         }
+                     },
+                     labels: {
+                         style: {
+                             colors: '#c8d1e5'
+                         }
+                     }
+                 }],
+                 fill: {
+             type: 'gradient',
+             gradient: {
+                 shade: 'light',
+                 type: "vertical",
+                 shadeIntensity: 0.5,
+                 opacityFrom: 0.8,
+                 opacityTo: 0.5,
+                 stops: [0,100]
+             }
+         },
+                 legend: {
+                     position: 'top',
+                     labels: {
+                         colors: '#c8d1e5'
+                     }
+                 },
+                 tooltip: {
+                     theme: 'dark'
+                 }
+             };
+
+             function convertData(data, type) {
+                 if (type === 'MB') return data.map(d => d / (1024 * 1024));
+                 if (type === 'GB') return data.map(d => d / (1024 * 1024 * 1024));
+                 return data;
+             }
+             function redir(){
+               const queryString = window.location.search;
+
+               const urlParams = new URLSearchParams(queryString);
+
+               const sid = urlParams.get('sid');
+               const dur = urlParams.get('dur');
+               const app = urlParams.get('app');
+               var selectedDur=document.getElementById("dur").value;
+               window.location.href=`/details?sid=${sid}&dur=${selectedDur}&app=${app}`
+
+             }
+
+             function updateChart() {
+                 var selectedType = document.getElementById("dataType").value;
+                 var convertedData = convertData(data, selectedType);
+                 chart.updateSeries([{
+                     name: 'Line Data',
+                     type: 'area',
+                     data: convertedData
+                 }, {
+                     name: 'Bar Data',
+                     type: 'bar',
+                     data: convertedData
+                 }]);
+             }
+
+             
+      var initialType = document.getElementById("dataType").value;
+      var initialData = convertData(data, initialType);
+
+      options.series[0].data = initialData;
+      options.series[1].data = initialData;
+
+      options.yaxis[0].title.text = `Line Data (${initialType})`;
+      options.yaxis[1].title.text = `Bar Data (${initialType})`;
+      var chart = new ApexCharts(document.querySelector("#chart"), options);
+      chart.render();
+    </script>
+  </body>
+</html>
